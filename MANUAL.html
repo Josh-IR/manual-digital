@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Manual Interactivo · Mantenimiento de Dispositivos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1120; --surface:#0F172A; --surface2:#16233b; --surface3:#1E293B;
+    --border:rgba(148,163,184,.16); --border2:rgba(148,163,184,.28);
+    --teal:#14B8A6; --teald:#0D9488; --cyan:#22D3EE; --cyand:#06B6D4;
+    --amber:#F59E0B; --red:#F43F5E; --green:#10B981;
+    --text:#E6EDF6; --muted:#94A3B8; --muted2:#64748B;
+    --disp:'Bricolage Grotesque','Trebuchet MS',sans-serif;
+    --body:'Manrope','Segoe UI',system-ui,sans-serif;
+    --mono:'JetBrains Mono','Consolas',monospace;
+    --shell:520px; --nav-h:74px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:var(--body); color:var(--text); background:var(--bg);
+    background-image:
+      radial-gradient(900px 500px at 80% -10%, rgba(34,211,238,.10), transparent 60%),
+      radial-gradient(800px 500px at -10% 110%, rgba(20,184,166,.10), transparent 55%);
+    overflow:hidden;
+  }
+  /* App shell — looks like a device on desktop, full-bleed on phones */
+  #app{
+    position:relative; max-width:var(--shell); margin:0 auto; height:100%;
+    background:linear-gradient(180deg,#0c1424,#0a0f1c);
+    display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.55), inset 0 0 0 1px rgba(148,163,184,.06);
+  }
+  @media(min-width:560px){ #app{ margin-top:18px; height:calc(100% - 36px); border-radius:26px; } }
+
+  /* dotted texture layer */
+  .tex{position:absolute;inset:0;background-image:radial-gradient(rgba(148,163,184,.10) 1px,transparent 1px);background-size:22px 22px;opacity:.5;pointer-events:none;}
+
+  /* ---------- HEADER ---------- */
+  header{
+    position:relative; z-index:5; padding:18px 18px 12px;
+    display:flex; align-items:center; gap:12px; min-height:60px;
+    background:linear-gradient(180deg,rgba(15,23,42,.9),rgba(15,23,42,0));
+    backdrop-filter:blur(4px);
+  }
+  .back{
+    width:42px;height:42px;border-radius:13px;flex:none;border:1px solid var(--border2);
+    background:var(--surface3);color:var(--text);display:none;align-items:center;justify-content:center;
+    transition:.15s;
+  }
+  .back:active{transform:scale(.92);background:var(--surface2);}
+  header.has-back .back{display:flex;}
+  .h-tt{font-family:var(--disp);font-weight:700;font-size:18px;letter-spacing:-.2px;line-height:1.05;}
+  .h-sub{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--teal);margin-bottom:2px;}
+  .h-dot{margin-left:auto;width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(16,185,129,.15);}
+
+  /* ---------- SCREENS ---------- */
+  main{position:relative;z-index:4;flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:4px 18px calc(var(--nav-h) + 24px);}
+  .screen{display:none;}
+  .screen.active{display:block;animation:enter .34s cubic-bezier(.2,.7,.2,1);}
+  @keyframes enter{from{opacity:0;transform:translateY(14px) scale(.99);}to{opacity:1;transform:none;}}
+  .stagger>*{opacity:0;animation:rise .5s cubic-bezier(.2,.7,.2,1) forwards;}
+  @keyframes rise{to{opacity:1;transform:none;}}
+
+  /* ---------- HOME ---------- */
+  .hero{padding:6px 2px 18px;}
+  .hero h1{font-family:var(--disp);font-weight:800;font-size:30px;line-height:1.02;letter-spacing:-.5px;margin:8px 0 6px;}
+  .hero h1 b{color:var(--cyan);font-weight:800;}
+  .hero p{color:var(--muted);font-size:14px;line-height:1.5;margin:0;max-width:38ch;}
+  .lead-chip{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--teal);background:rgba(20,184,166,.1);border:1px solid rgba(20,184,166,.25);padding:5px 11px;border-radius:999px;}
+
+  .sec-label{font-family:var(--mono);font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);margin:22px 2px 12px;display:flex;align-items:center;gap:8px;}
+  .sec-label::after{content:"";flex:1;height:1px;background:var(--border);}
+
+  .dev-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+  .dev-card{
+    position:relative;border:1px solid var(--border);border-radius:20px;padding:16px 15px 15px;
+    background:linear-gradient(160deg,var(--surface3),var(--surface));overflow:hidden;cursor:pointer;transition:.18s;
+  }
+  .dev-card::before{content:"";position:absolute;inset:0;border-radius:20px;background:radial-gradient(120px 80px at 85% 12%,var(--glow),transparent 70%);opacity:.5;}
+  .dev-card:active{transform:scale(.97);border-color:var(--border2);}
+  .dev-ic{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#06121f;box-shadow:0 8px 22px -8px var(--accent);}
+  .dev-ic svg{width:26px;height:26px;}
+  .dev-card h3{font-family:var(--disp);font-weight:700;font-size:18px;margin:13px 0 3px;letter-spacing:-.2px;}
+  .dev-card span{font-size:12px;color:var(--muted);display:block;line-height:1.35;}
+  .dev-card .arrow{position:absolute;top:16px;right:14px;color:var(--muted2);transition:.2s;}
+  .dev-card:active .arrow{transform:translateX(3px);color:var(--text);}
+
+  .tool-row{display:flex;flex-direction:column;gap:11px;}
+  .tool-btn{
+    display:flex;align-items:center;gap:14px;border:1px solid var(--border);border-radius:16px;padding:14px 15px;
+    background:var(--surface);cursor:pointer;transition:.16s;text-align:left;width:100%;color:var(--text);
+  }
+  .tool-btn:active{transform:scale(.985);background:var(--surface2);}
+  .tool-btn .tb-ic{width:44px;height:44px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;color:#06121f;}
+  .tool-btn .tb-ic svg{width:23px;height:23px;}
+  .tool-btn b{font-family:var(--disp);font-weight:700;font-size:16px;display:block;margin-bottom:2px;}
+  .tool-btn small{color:var(--muted);font-size:12px;}
+  .tool-btn .chev{margin-left:auto;color:var(--muted2);}
+
+  /* ---------- DEVICE SCREEN ---------- */
+  .tabs{display:flex;gap:8px;margin:2px 0 16px;background:var(--surface);padding:5px;border-radius:14px;border:1px solid var(--border);}
+  .tab{flex:1;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:9px 4px;border-radius:10px;color:var(--muted);cursor:pointer;transition:.15s;font-weight:500;}
+  .tab.on{background:var(--accent);color:#06121f;font-weight:700;}
+  .pane{display:none;} .pane.on{display:block;animation:enter .25s ease;}
+
+  /* diagram stage */
+  .stage{position:relative;border-radius:20px;border:1px solid var(--border);background:#0a1322;overflow:hidden;height:300px;margin-bottom:14px;}
+  .stage .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(148,163,184,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.06) 1px,transparent 1px);background-size:26px 26px;}
+  .stage .label{position:absolute;top:13px;left:14px;font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan);z-index:3;}
+  .frame{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);border:2px solid var(--accent);border-radius:16px;background:rgba(30,41,59,.55);display:flex;align-items:center;justify-content:center;color:rgba(148,163,184,.4);box-shadow:0 0 40px -8px var(--accent) inset;}
+  .frame svg{width:40px;height:40px;}
+  .frame.lap-base::after{content:"";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);width:128%;height:10px;border-radius:0 0 8px 8px;background:var(--accent);opacity:.55;}
+  .hot{position:absolute;width:30px;height:30px;border-radius:50%;border:2px solid #06121f;background:var(--accent);color:#06121f;font-family:var(--mono);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;transform:translate(-50%,-50%);z-index:4;animation:pulse 2.4s infinite;transition:.15s;}
+  .hot:active{transform:translate(-50%,-50%) scale(.85);}
+  .hot.sel{box-shadow:0 0 0 6px rgba(34,211,238,.25);animation:none;background:var(--cyan);}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--accent-a);}50%{box-shadow:0 0 0 7px transparent;}}
+  .partcard{border:1px solid var(--border2);border-radius:16px;padding:15px 16px;background:linear-gradient(160deg,var(--surface3),var(--surface));min-height:96px;}
+  .partcard .pc-no{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);}
+  .partcard h4{font-family:var(--disp);font-weight:700;font-size:18px;margin:3px 0 7px;}
+  .partcard p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5;}
+  .partcard.empty{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted2);font-size:13px;}
+  .partcard.empty span{font-family:var(--mono);}
+
+  /* procedure */
+  .step{border:1px solid var(--border);border-radius:15px;margin-bottom:11px;overflow:hidden;background:var(--surface);}
+  .step-h{display:flex;align-items:center;gap:13px;padding:14px 15px;cursor:pointer;}
+  .step-h:active{background:var(--surface2);}
+  .step-n{width:33px;height:33px;border-radius:11px;flex:none;background:var(--accent);color:#06121f;font-family:var(--disp);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;}
+  .step-h b{font-family:var(--disp);font-weight:700;font-size:15px;flex:1;letter-spacing:-.1px;}
+  .step-h .tg{color:var(--muted2);transition:.25s;}
+  .step.open .step-h .tg{transform:rotate(180deg);}
+  .step-b{max-height:0;overflow:hidden;transition:max-height .3s ease;}
+  .step.open .step-b{max-height:220px;}
+  .step-b p{margin:0;padding:0 16px 15px 61px;color:var(--muted);font-size:13.5px;line-height:1.55;}
+
+  /* checklist */
+  .progwrap{display:flex;align-items:center;gap:14px;margin-bottom:16px;border:1px solid var(--border);border-radius:16px;padding:14px 16px;background:var(--surface);}
+  .ring{--p:0;width:54px;height:54px;border-radius:50%;flex:none;background:conic-gradient(var(--accent) calc(var(--p)*1%), rgba(148,163,184,.15) 0);display:flex;align-items:center;justify-content:center;}
+  .ring i{width:42px;height:42px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:800;font-size:14px;font-style:normal;}
+  .progwrap .pt b{font-family:var(--disp);font-size:15px;display:block;}
+  .progwrap .pt small{color:var(--muted);font-size:12px;}
+  .reset{margin-left:auto;font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted2);background:none;border:1px solid var(--border);border-radius:9px;padding:7px 10px;cursor:pointer;}
+  .reset:active{color:var(--text);}
+  .check{display:flex;align-items:center;gap:13px;border:1px solid var(--border);border-radius:14px;padding:13px 15px;margin-bottom:10px;background:var(--surface);cursor:pointer;transition:.14s;}
+  .check:active{transform:scale(.99);}
+  .box{width:26px;height:26px;border-radius:8px;flex:none;border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;transition:.18s;color:transparent;}
+  .check.done .box{background:var(--green);border-color:var(--green);color:#06121f;}
+  .check span{font-size:14px;font-weight:500;transition:.18s;}
+  .check.done span{color:var(--muted2);text-decoration:line-through;}
+
+  /* ---------- DIAGNÓSTICO ---------- */
+  .diag-intro{border:1px solid var(--border);border-radius:18px;padding:18px;background:linear-gradient(160deg,var(--surface3),var(--surface));margin-bottom:16px;}
+  .diag-intro .q{font-family:var(--disp);font-weight:700;font-size:21px;line-height:1.15;letter-spacing:-.3px;}
+  .diag-intro .qs{color:var(--muted);font-size:13px;margin-top:6px;}
+  .opt{display:flex;align-items:center;gap:13px;width:100%;text-align:left;border:1px solid var(--border);border-radius:15px;padding:15px;background:var(--surface);color:var(--text);cursor:pointer;margin-bottom:11px;transition:.15s;}
+  .opt:active{transform:scale(.985);border-color:var(--cyan);background:var(--surface2);}
+  .opt .oi{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(34,211,238,.12);color:var(--cyan);}
+  .opt .oi svg{width:21px;height:21px;}
+  .opt b{font-family:var(--disp);font-weight:700;font-size:15px;flex:1;}
+  .opt .ochev{color:var(--muted2);}
+  .result h3{font-family:var(--disp);font-weight:800;font-size:22px;margin:4px 0 4px;letter-spacing:-.3px;}
+  .result .rkick{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--teal);}
+  .rstep{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--border);}
+  .rstep .rn{width:26px;height:26px;border-radius:50%;flex:none;background:var(--teal);color:#06121f;font-family:var(--mono);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;}
+  .rstep p{margin:2px 0 0;font-size:14px;line-height:1.5;}
+  .safe-note{display:flex;gap:11px;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08);border-radius:14px;padding:13px 14px;margin:16px 0;}
+  .safe-note svg{width:20px;height:20px;flex:none;color:var(--amber);margin-top:1px;}
+  .safe-note p{margin:0;font-size:13px;line-height:1.5;color:#fde9c8;}
+  .resolved{margin-top:18px;}
+  .resolved .rq{font-family:var(--disp);font-weight:700;font-size:16px;margin-bottom:11px;text-align:center;}
+  .rrow{display:flex;gap:11px;}
+  .rbtn{flex:1;border:none;border-radius:14px;padding:15px;font-family:var(--disp);font-weight:700;font-size:15px;cursor:pointer;transition:.15s;}
+  .rbtn:active{transform:scale(.96);}
+  .rbtn.yes{background:var(--green);color:#06121f;}
+  .rbtn.no{background:var(--surface3);color:var(--text);border:1px solid var(--border2);}
+  .restart{display:block;width:100%;margin-top:14px;background:none;border:1px dashed var(--border2);border-radius:13px;padding:13px;color:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;}
+  .restart:active{color:var(--text);}
+
+  /* ---------- SAFETY ---------- */
+  .danger-banner{display:flex;gap:13px;align-items:center;border:1px solid rgba(244,63,94,.4);background:linear-gradient(160deg,rgba(244,63,94,.14),rgba(244,63,94,.04));border-radius:18px;padding:16px;margin-bottom:18px;}
+  .danger-banner .db-ic{width:46px;height:46px;border-radius:13px;flex:none;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;}
+  .danger-banner b{font-family:var(--disp);font-weight:700;font-size:16px;display:block;}
+  .danger-banner small{color:#fecdd3;font-size:12.5px;line-height:1.4;}
+  .safe-card{display:flex;gap:14px;border:1px solid var(--border);border-radius:16px;padding:15px;background:var(--surface);margin-bottom:12px;}
+  .safe-card .sc-ic{width:46px;height:46px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;color:#06121f;}
+  .safe-card h4{font-family:var(--disp);font-weight:700;font-size:16px;margin:1px 0 4px;}
+  .safe-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.5;}
+
+  /* ---------- FRECUENCIA ---------- */
+  .freq-card{border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--surface);margin-bottom:13px;position:relative;overflow:hidden;}
+  .freq-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent);}
+  .freq-card .fc-top{display:flex;align-items:center;gap:11px;margin-bottom:13px;}
+  .freq-card .fc-ic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#06121f;}
+  .freq-card .fc-ic svg{width:20px;height:20px;}
+  .freq-card h4{font-family:var(--disp);font-weight:700;font-size:17px;margin:0;}
+  .freq-rows{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .freq-rows .fr{background:var(--surface3);border-radius:11px;padding:10px;text-align:center;}
+  .freq-rows .fr small{font-family:var(--mono);font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted2);display:block;margin-bottom:4px;}
+  .freq-rows .fr b{font-size:13px;font-family:var(--disp);font-weight:700;}
+  .freq-note{display:flex;gap:11px;border:1px solid rgba(20,184,166,.3);background:rgba(20,184,166,.07);border-radius:14px;padding:14px;margin-top:6px;}
+  .freq-note svg{width:20px;height:20px;flex:none;color:var(--teal);margin-top:1px;}
+  .freq-note p{margin:0;font-size:13px;line-height:1.5;color:#c8efe9;}
+
+  /* ---------- BOTTOM NAV ---------- */
+  nav{
+    position:absolute;left:0;right:0;bottom:0;height:var(--nav-h);z-index:20;
+    display:flex;align-items:stretch;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(10,15,28,0),rgba(8,12,22,.96) 35%);
+    backdrop-filter:blur(12px);border-top:1px solid var(--border);
+  }
+  .nav-i{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted2);cursor:pointer;border-radius:14px;transition:.15s;font-family:var(--mono);font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;}
+  .nav-i svg{width:23px;height:23px;}
+  .nav-i:active{transform:scale(.9);}
+  .nav-i.on{color:var(--teal);}
+  .nav-i.on svg{filter:drop-shadow(0 0 6px rgba(20,184,166,.6));}
+
+  .pop{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:30px;background:rgba(5,8,15,.6);backdrop-filter:blur(3px);}
+  .pop.show{display:flex;animation:enter .25s ease;}
+  .pop .card{max-width:340px;text-align:center;border:1px solid var(--border2);border-radius:22px;padding:30px 26px;background:linear-gradient(160deg,var(--surface3),var(--surface));}
+  .pop .big{width:70px;height:70px;border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;background:var(--green);color:#06121f;}
+  .pop .big svg{width:38px;height:38px;}
+  .pop h3{font-family:var(--disp);font-weight:800;font-size:23px;margin:0 0 8px;}
+  .pop p{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 20px;}
+  .pop button{width:100%;border:none;border-radius:13px;padding:14px;font-family:var(--disp);font-weight:700;font-size:15px;background:var(--teal);color:#06121f;cursor:pointer;}
+  .pop button:active{transform:scale(.97);}
+
+  main::-webkit-scrollbar{width:0;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="tex"></div>
+
+  <header id="hdr">
+    <button class="back" id="backBtn" aria-label="Atrás">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div>
+      <div class="h-sub" id="hSub">Manual de operación</div>
+      <div class="h-tt" id="hTitle">Mantenimiento</div>
+    </div>
+    <div class="h-dot" title="Modo de campo activo"></div>
+  </header>
+
+  <main id="main"><!-- screens injected --></main>
+
+  <nav id="nav"></nav>
+</div>
+
+<div class="pop" id="pop">
+  <div class="card">
+    <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+    <h3>¡Resuelto! 🛠️</h3>
+    <p>Perfecto. No olvides anotar lo que hiciste en tu bitácora — lo que no se registra, se repite.</p>
+    <button onclick="closePop()">Listo</button>
+  </div>
+</div>
+
+<script>
+/* ============================ ICON SET (inline SVG) ============================ */
+const S='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">';
+const E='</svg>';
+const ic={
+ phone:S+'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>'+E,
+ tablet:S+'<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M10.5 18h3"/>'+E,
+ tv:S+'<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'+E,
+ laptop:S+'<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 20h20l-1.5-3H3.5L2 20z"/>'+E,
+ diag:S+'<path d="M3 12h4l2 6 4-13 2 7h6"/>'+E,
+ shield:S+'<path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/>'+E,
+ cal:S+'<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'+E,
+ home:S+'<path d="M4 11l8-7 8 7M6 10v9h12v-9"/>'+E,
+ power:S+'<path d="M12 3v9"/><path d="M6.5 7a8 8 0 1 0 11 0"/>'+E,
+ plug:S+'<path d="M9 3v6M15 3v6M7 9h10v3a5 5 0 0 1-10 0V9zM12 17v4"/>'+E,
+ hand:S+'<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5m0-1V5a1.5 1.5 0 0 1 3 0v6m0-2a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-3a1.5 1.5 0 0 1 2.5-1.6L8 14"/>'+E,
+ drop:S+'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'+E,
+ wrench:S+'<path d="M15 6a4 4 0 0 0-5 5L3 18l3 3 7-7a4 4 0 0 0 5-5l-2.5 2.5L15 9l-1.5-3.5L15 6z"/>'+E,
+ chip:S+'<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 7V4M14 7V4M10 20v-3M14 20v-3M7 10H4M7 14H4M20 10h-3M20 14h-3"/>'+E,
+ fan:S+'<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 0-7-2-7s-3 4-1 6m3 3c4 0 7 0 7-2s-4-3-6-1m-3 3c0 4 0 7 2 7s3-4 1-6m-3-3c-4 0-7 0-7 2s4 3 6 1"/>'+E,
+ batt:S+'<rect x="3" y="8" width="15" height="9" rx="2"/><path d="M21 11v3"/><path d="M6.5 12.5h4"/>'+E,
+ thermo:S+'<path d="M12 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0z"/>'+E,
+ wifi:S+'<path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10 10 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/>'+E,
+ refresh:S+'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 6v3h-3M20 12a8 8 0 0 1-14 5l-2-2M4 18v-3h3"/>'+E,
+ trash:S+'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'+E,
+ cloud:S+'<path d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.2A3.5 3.5 0 0 1 17 18H7z"/><path d="M12 11v6m0 0l-2-2m2 2l2-2"/>'+E,
+ broom:S+'<path d="M14 4l6 6M9.5 8.5L4 14c-1 1-1 4 0 5s4 1 5 0l5.5-5.5M9.5 8.5l5 5M9 19l-2 2M12 20l-1.5 1.5M6 16l-2 2"/>'+E,
+ spark:S+'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/>'+E,
+ search:S+'<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>'+E,
+ alert:S+'<path d="M12 4l9 16H3l9-16z"/><path d="M12 10v4M12 17h.01"/>'+E,
+ check:S+'<path d="M20 6L9 17l-5-5"/>'+E,
+ x:S+'<path d="M6 6l12 12M18 6L6 18"/>'+E,
+ chev:S+'<path d="M9 6l6 6-6 6"/>'+E,
+ down:S+'<path d="M6 9l6 6 6-6"/>'+E,
+ flame:S+'<path d="M12 3c2 3 5 4 5 8a5 5 0 0 1-10 0c0-1.5.5-2.5 1.5-3.5C8.5 8 9 9 9 10c1-1 1-4 3-7z"/>'+E,
+ screen:S+'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/>'+E,
+ bolt:S+'<path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>'+E,
+ list:S+'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'+E,
+ dust:S+'<path d="M9 3h6v4l2 2v3H7V9l2-2V3z"/><path d="M8 15h.01M12 15h.01M16 15h.01M10 19h.01M14 19h.01"/>'+E,
+ driver:S+'<path d="M3 21l6-6M14 3l7 7-2 2-3-1-4 4 1 3-2 2-7-7 2-2 3 1 4-4-1-3 2-2z"/>'+E,
+ hdd:S+'<rect x="3" y="9" width="18" height="9" rx="2"/><path d="M5 9l2-4h10l2 4M16.5 13.5h.01"/>'+E,
+};
+function svg(name,sz){const d=ic[name]||ic.spark;return d.replace('<svg ','<svg style="width:'+(sz||24)+'px;height:'+(sz||24)+'px" ');}
+
+/* ============================ DATA ============================ */
+const DEV={
+ cel:{name:'Celulares',tag:'En la bolsa todo el día',icon:'phone',accent:'#14B8A6',glow:'rgba(20,184,166,.35)',aspect:[110,196],
+  parts:[
+   {x:18,y:24,t:'Pantalla / digitalizador',d:'Capa táctil + display. Revisa burbujas, líneas o zonas sin tacto; límpiala con microfibra seca.'},
+   {x:82,y:24,t:'Cámaras',d:'El rayón no se quita, pero la huella sí. Microfibra suave sobre el cristal, nunca uñas.'},
+   {x:18,y:52,t:'Batería Li-Po',d:'El corazón. Mantenla entre 20–80%. Si se hincha, NO la perfores: reemplazo inmediato.'},
+   {x:82,y:52,t:'Altavoz / micrófono',d:'La mugre tapa el sonido. Cepillo seco o aire; jamás metas alfileres ni agua.'},
+   {x:50,y:88,t:'Puerto de carga',d:'Pelusa aquí = "no carga". Sopla aire comprimido y pasa un cepillo de cerdas suaves.'},
+   {x:50,y:50,t:'Placa lógica',d:'El procesador y la memoria. No la mojes; si limpias contactos, alcohol isopropílico ≥99%.'},
+  ],
+  steps:[
+   ['Limpieza de puertos','Polvo y pelusa en el conector de carga causan fallas de carga. Aire comprimido y cepillo de cerdas suaves, sin meter metal.'],
+   ['Salud de la batería','Revisa ciclos y capacidad en ajustes. Evita dejarlo siempre al 100% o al 0%; el rango sano es 20–80%.'],
+   ['Software y caché','Actualiza el sistema, borra caché y desinstala apps que no uses. Liberas almacenamiento y RAM.'],
+   ['Inspección de pantalla','Busca burbujas, líneas o táctil muerto. Un protector mal puesto atrapa polvo y burbujas.'],
+  ],
+  checks:['Limpiar puerto de carga','Revisar % de salud de batería','Actualizar sistema y apps','Borrar caché y archivos basura','Revisar pantalla y protector','Respaldar fotos y datos'],
+ },
+ tab:{name:'Tablets',tag:'Pantalla grande, batería grande',icon:'tablet',accent:'#22D3EE',glow:'rgba(34,211,238,.35)',aspect:[150,200],
+  parts:[
+   {x:20,y:22,t:'Pantalla grande',d:'Usa microfibra seca. Nada de limpiavidrios con amoníaco: arruina la capa oleofóbica.'},
+   {x:80,y:22,t:'Antenas WiFi',d:'Si la señal cae solo en la tablet, suele ser antena. Evita fundas metálicas que la bloquean.'},
+   {x:50,y:50,t:'Batería de alta capacidad',d:'Aguanta más, pero también se degrada. No la cargues mientras juegas o ves video pesado.'},
+   {x:20,y:78,t:'Bocinas estéreo',d:'El polvo en las rejillas mata el volumen. Aire suave; no taparlas al sujetar la tablet.'},
+   {x:80,y:78,t:'Botones físicos',d:'Volumen y encendido se atascan con mugre. Pruébalos y limpia el borde con cepillo seco.'},
+   {x:50,y:90,t:'Puerto USB-C',d:'Se ensucia por andar en la mochila. Revísalo y límpialo si la carga falla o se siente floja.'},
+  ],
+  steps:[
+   ['Limpieza de pantalla','Microfibra seca; si está muy sucia, apenas húmeda con agua. Nunca rocíes líquido directo.'],
+   ['Gestión térmica','El uso prolongado la calienta. Evita cargarla mientras corres juegos o video exigente.'],
+   ['Botones y puerto','Prueba volumen y power; limpia el USB-C que junta pelusa por estar en bolsas y mochilas.'],
+   ['Respaldo y limpieza','Respalda en la nube, depura archivos pesados y revisa apps corriendo en segundo plano.'],
+  ],
+  checks:['Limpiar pantalla con microfibra','Limpiar puerto USB-C','Probar botones (volumen/power)','Respaldar en la nube','Cerrar apps en segundo plano','Calibrar batería (~cada 2 meses)'],
+ },
+ tv:{name:'Smart TV',tag:'Cuidado: guarda carga',icon:'tv',accent:'#F59E0B',glow:'rgba(245,158,11,.32)',aspect:[210,128],
+  parts:[
+   {x:50,y:35,t:'Panel LED / OLED',d:'La parte más delicada. Microfibra apenas húmeda y JAMÁS rocíes líquido directo sobre la pantalla.'},
+   {x:18,y:70,t:'Fuente de poder',d:'⚠️ Guarda carga letal aun desconectada. No la toques de inmediato; descarga capacitores antes.'},
+   {x:50,y:70,t:'Placa principal (T-CON)',d:'Controla la imagen. Líneas verticales o zonas raras suelen venir de aquí: diagnóstico antes de abrir.'},
+   {x:82,y:70,t:'Tarjeta WiFi',d:'Si se desconecta seguido, reinicia router y TV; acércala al módem o usa cable de red.'},
+   {x:82,y:35,t:'Puertos HDMI',d:'Un HDMI flojo da pantallas negras intermitentes. Revísalos firmes y libres de polvo.'},
+   {x:18,y:35,t:'Backlight',d:'La luz detrás del panel. Si hay zonas oscuras, suele degradarse el backlight: requiere servicio.'},
+  ],
+  steps:[
+   ['Apaga y desconecta','Quítala de la corriente. La fuente guarda carga: no toques la placa de inmediato.'],
+   ['Limpieza del panel','Paño de microfibra apenas húmedo. JAMÁS rocíes líquido directo sobre la pantalla.'],
+   ['Ventilación trasera','Aspira o sopla las rejillas. El polvo atrapa calor y degrada la fuente y el panel.'],
+   ['Firmware y entradas','Actualiza el sistema, revisa que los HDMI estén firmes y reordena o borra apps lentas.'],
+  ],
+  checks:['Desconectar de la corriente','Limpiar panel (sin rociar)','Soplar rejillas traseras','Revisar HDMI firmes','Actualizar firmware','Ordenar / borrar apps lentas'],
+ },
+ lap:{name:'Laptops',tag:'El polvo es el enemigo #1',icon:'laptop',accent:'#14B8A6',glow:'rgba(20,184,166,.35)',aspect:[210,150],lapBase:true,
+  parts:[
+   {x:50,y:24,t:'Pantalla / bisagras',d:'Limpia con microfibra. Revisa bisagras flojas o tronadas: si crujen, atiéndelas antes de que partan el marco.'},
+   {x:50,y:62,t:'Teclado',d:'Migajas y polvo entre teclas. Aire comprimido en ángulo y alcohol en la superficie, nunca encharcado.'},
+   {x:20,y:55,t:'Ventilador + disipador',d:'Causa #1 de sobrecalentamiento. Sopla el polvo de las aspas y limpia las rejillas de salida.'},
+   {x:80,y:55,t:'RAM / SSD',d:'Memoria y almacenamiento. Verifica salud del SSD; si va lento, revisa espacio libre y temperatura.'},
+   {x:80,y:75,t:'Batería',d:'Si se descarga rapidísimo o se hincha, reemplázala. No fuerces una batería inflada.'},
+   {x:20,y:75,t:'Placa madre',d:'Conecta todo. Mantén el interior libre de polvo y descarga estática antes de tocar componentes.'},
+  ],
+  steps:[
+   ['Limpieza interna','El polvo en el ventilador es la causa #1 de sobrecalentamiento. Sopla las aspas y limpia rejillas.'],
+   ['Pasta térmica','Cada 1–2 años, repón la pasta entre CPU/GPU y disipador para que las temperaturas bajen.'],
+   ['Teclado y carcasa','Aire entre las teclas y alcohol en superficies. Revisa bisagras flojas o que crujan.'],
+   ['Disco y software','Verifica salud del SSD (o desfragmenta HDD), limpia temporales y actualiza drivers y sistema.'],
+  ],
+  checks:['Soplar ventilador y rejillas','Cambiar pasta térmica (1–2 años)','Limpiar teclado y carcasa','Revisar bisagras','Verificar salud del disco','Actualizar drivers y SO'],
+ },
+};
+
+const SAFE=[
+ {ic:'power',c:'#14B8A6',t:'Apaga y desconecta',d:'Sin energía no hay cortos ni descargas. Quita el cargador y, si se puede, la batería antes de abrir nada.'},
+ {ic:'plug',c:'#F43F5E',t:'Descarga capacitores',d:'En TVs y fuentes hay capacitores que guardan carga letal aun desconectados. Espera y descárgalos antes de tocar la placa.'},
+ {ic:'hand',c:'#14B8A6',t:'Usa protección ESD',d:'La estática de tu cuerpo fríe chips sin que lo sientas. Pulsera antiestática a tierra, o toca metal aterrizado antes.'},
+ {ic:'drop',c:'#22D3EE',t:'Lejos de líquidos',d:'Nada de limpiar con el equipo encendido ni con exceso de alcohol sobre la placa. Poco líquido, en el paño, no en la pieza.'},
+];
+
+const FREQ=[
+ {name:'Celulares',ic:'phone',accent:'#14B8A6',v:['Semanal','Mensual','Cada 6 meses']},
+ {name:'Tablets',ic:'tablet',accent:'#22D3EE',v:['Quincenal','Mensual','Cada 6 meses']},
+ {name:'Smart TV',ic:'tv',accent:'#F59E0B',v:['Mensual','Trimestral','Anual']},
+ {name:'Laptops',ic:'laptop',accent:'#14B8A6',v:['Mensual','Mensual','6–12 meses']},
+];
+
+/* Diagnostic decision tree */
+const TREE={
+ start:{q:'¿Qué le está pasando a tu equipo?',sub:'Toca el síntoma que más se parezca. Te llevo paso a paso.',opts:[
+   {t:'No enciende',ic:'power',next:'noench'},
+   {t:'Se calienta mucho',ic:'flame',next:'r_calor'},
+   {t:'Va muy lento',ic:'refresh',next:'r_lento'},
+   {t:'No carga',ic:'bolt',next:'r_carga'},
+   {t:'Pantalla con fallas',ic:'screen',next:'r_panta'},
+   {t:'No conecta a WiFi',ic:'wifi',next:'r_wifi'},
+ ]},
+ noench:{q:'¿Ya lo conectaste al cargador y esperaste un rato?',sub:'Muchos equipos "muertos" solo están totalmente descargados.',opts:[
+   {t:'Sí, y sigue sin dar señales',ic:'x',next:'r_noench_si'},
+   {t:'Todavía no / no estoy seguro',ic:'plug',next:'r_noench_no'},
+ ]},
+ r_noench_no:{result:1,title:'Primero, dale energía',kick:'Diagnóstico',steps:[
+   'Conéctalo con su cargador original y déjalo 15–30 minutos sin tocarlo.',
+   'Revisa que el cable, el adaptador y el contacto de pared sirvan: prueba otra toma.',
+   'Intenta encender de nuevo. Si ya prende, era solo batería agotada.',
+ ],safe:'Si el cargador calienta raro o el cable está pelado, no lo uses: riesgo de corto.'},
+ r_noench_si:{result:1,title:'Revisa energía y hardware',kick:'Diagnóstico',steps:[
+   'Prueba otro cargador y otro cable que sepas que funcionan.',
+   'En laptop: quita la batería (si es extraíble) y conéctala solo a corriente. Si así prende, la batería es el problema.',
+   'Haz un reinicio forzado (mantén power 10–15 s). En celular/tablet a veces revive ahí.',
+   'Si sigue sin dar señales de vida, apunta a fuente o batería: toca mantenimiento correctivo.',
+ ],safe:'Antes de abrir, desconecta de la corriente y descarga la estática tocando metal aterrizado.'},
+ r_calor:{result:1,title:'Bajarle la temperatura',kick:'Diagnóstico',steps:[
+   'Cierra apps y juegos pesados; no lo cargues mientras lo usas a tope.',
+   'No lo dejes sobre cama, cojines o superficies blandas que tapan la ventilación.',
+   'En laptop o TV: limpia rejillas y ventilador con aire comprimido (apagado y desconectado).',
+   'Si sigue ardiendo: en laptop toca cambiar la pasta térmica; en celular, revisar batería y procesos.',
+ ],safe:'No metas el equipo al congelador ni le pongas hielo: la condensación lo mata.'},
+ r_lento:{result:1,title:'Devolverle velocidad',kick:'Diagnóstico',steps:[
+   'Reinícialo. Suena obvio, pero limpia memoria y cierra procesos colgados.',
+   'Borra caché, archivos temporales y duplicados; libera almacenamiento (menos de 10% libre = lento).',
+   'Desinstala apps que no uses y desactiva las que arrancan solas.',
+   'Verifica que el sistema y los drivers estén actualizados.',
+ ],safe:'Antes de borrar a fondo o reinstalar, respalda tus datos en la nube o disco externo.'},
+ r_carga:{result:1,title:'Resolver la carga',kick:'Diagnóstico',steps:[
+   'Limpia el puerto de carga: la pelusa es la causa más común. Aire y cepillo de cerdas suaves.',
+   'Prueba otro cable y otro cargador; descarta que el problema sea el accesorio.',
+   'Revisa el % de salud de la batería en ajustes; si está muy bajo, considera reemplazo.',
+   'Si la batería se ve hinchada, deja de usarla y reemplázala: riesgo de incendio.',
+ ],safe:'Nunca perfores ni dobles una batería hinchada. Reemplazo inmediato y manéjala con cuidado.'},
+ r_panta:{result:1,title:'Diagnosticar la pantalla',kick:'Diagnóstico',steps:[
+   'Reinícialo: descarta que sea un cuelgue de software.',
+   'Identifica el tipo de falla: líneas, burbujas, zonas muertas o sin tacto.',
+   'Si hubo golpe o líquido, es físico: digitalizador/panel (móvil) o T-CON/backlight (TV).',
+   'Daño físico = diagnóstico a fondo antes de abrir. Documenta qué se ve.',
+ ],safe:'En TV no rocíes líquido sobre el panel y recuerda descargar la fuente antes de abrir.'},
+ r_wifi:{result:1,title:'Reconectar a la red',kick:'Diagnóstico',steps:[
+   'Olvida la red WiFi y vuelve a conectarte escribiendo la contraseña.',
+   'Reinicia el router y el equipo; revisa que no esté en modo avión.',
+   'Acércalo al módem; las fundas metálicas y paredes gruesas bloquean la señal.',
+   'Si solo ese equipo falla y otros conectan bien, apunta a tarjeta o antena WiFi.',
+ ],safe:'Si vas a abrir para revisar la antena, descarga estática y desconecta la energía primero.'},
+};
+
+/* ============================ STATE ============================ */
+let screen='home';
+let curDev=null, curPart=-1, curTab='diag';
+let diagId='start', diagStack=[];
+let checked={};
+try{ const sv=localStorage.getItem('mant_checks'); if(sv) checked=JSON.parse(sv); }catch(e){}
+function saveChecks(){ try{ localStorage.setItem('mant_checks',JSON.stringify(checked)); }catch(e){} }
+
+const main=document.getElementById('main');
+const hdr=document.getElementById('hdr');
+const hTitle=document.getElementById('hTitle');
+const hSub=document.getElementById('hSub');
+
+/* ============================ NAV ============================ */
+const NAV=[['home','Inicio','home'],['diag','Diagnóstico','diag'],['safe','Seguridad','shield'],['freq','Frecuencia','cal']];
+function buildNav(){
+  document.getElementById('nav').innerHTML=NAV.map(([id,lbl,i])=>
+    `<div class="nav-i" data-nav="${id}" onclick="go('${id}')">${svg(i,23)}<span>${lbl}</span></div>`).join('');
+}
+function syncNav(){
+  const map={home:'home',device:'home',diag:'diag',safe:'safe',freq:'freq'};
+  document.querySelectorAll('.nav-i').forEach(n=>n.classList.toggle('on',n.dataset.nav===map[screen]));
+}
+document.getElementById('backBtn').onclick=()=>{
+  if(screen==='device') go('home');
+  else if(screen==='diag' && diagStack.length){ diagId=diagStack.pop(); renderDiag(); }
+  else go('home');
+};
+
+/* ============================ ROUTER ============================ */
+function setHeader(sub,title,back){
+  hSub.textContent=sub; hTitle.textContent=title;
+  hdr.classList.toggle('has-back',!!back);
+}
+function go(s){
+  screen=s; main.scrollTop=0;
+  if(s==='home'){ setHeader('Manual de operación','Mantenimiento',false); renderHome(); }
+  if(s==='diag'){ setHeader('Asistente','Diagnóstico',diagStack.length>0); renderDiag(); }
+  if(s==='safe'){ setHeader('Antes de abrir','Seguridad',false); renderSafe(); }
+  if(s==='freq'){ setHeader('Calendario','Frecuencia',false); renderFreq(); }
+  syncNav();
+}
+function openDevice(k){
+  curDev=k; curPart=-1; curTab='diag'; screen='device'; main.scrollTop=0;
+  setHeader('Dispositivo',DEV[k].name,true);
+  renderDevice(); syncNav();
+}
+
+/* ============================ HOME ============================ */
+function renderHome(){
+  const devs=Object.entries(DEV).map(([k,d],i)=>`
+    <div class="dev-card" style="--accent:${d.accent};--glow:${d.glow};animation-delay:${.05+i*.06}s" onclick="openDevice('${k}')">
+      <div class="arrow">${svg('chev',18)}</div>
+      <div class="dev-ic">${svg(d.icon,26)}</div>
+      <h3>${d.name}</h3><span>${d.tag}</span>
+    </div>`).join('');
+  main.innerHTML=`
+    <section class="screen active stagger">
+      <div class="hero" style="animation-delay:.02s">
+        <span class="lead-chip">${svg('bolt',13)} Guía de campo · táctil</span>
+        <h1>Toca, entiende,<br><b>repara.</b></h1>
+        <p>Manual interactivo de mantenimiento. Elige tu dispositivo, explora sus piezas y sigue los procedimientos paso a paso.</p>
+      </div>
+      <div class="sec-label">Elige un dispositivo</div>
+      <div class="dev-grid">${devs}</div>
+      <div class="sec-label">Herramientas</div>
+      <div class="tool-row">
+        <button class="tool-btn" style="animation-delay:.3s" onclick="go('diag')">
+          <div class="tb-ic" style="background:#22D3EE">${svg('diag',23)}</div>
+          <div><b>Diagnóstico interactivo</b><small>¿Falla algo? Te guío hasta la solución.</small></div>
+          <span class="chev">${svg('chev',18)}</span>
+        </button>
+        <button class="tool-btn" style="animation-delay:.36s" onclick="go('safe')">
+          <div class="tb-ic" style="background:#F43F5E;color:#fff">${svg('shield',23)}</div>
+          <div><b>Seguridad</b><small>Reglas que no se negocian antes de abrir.</small></div>
+          <span class="chev">${svg('chev',18)}</span>
+        </button>
+        <button class="tool-btn" style="animation-delay:.42s" onclick="go('freq')">
+          <div class="tb-ic" style="background:#14B8A6">${svg('cal',23)}</div>
+          <div><b>Frecuencia recomendada</b><small>Cada cuánto darle cariño a cada equipo.</small></div>
+          <span class="chev">${svg('chev',18)}</span>
+        </button>
+      </div>
+    </section>`;
+}
+
+/* ============================ DEVICE ============================ */
+function renderDevice(){
+  const d=DEV[curDev];
+  document.documentElement.style.setProperty('--accent',d.accent);
+  const aw=d.aspect[0], ah=d.aspect[1];
+  const fw=Math.min(46, aw/ah*44), fh=fw*ah/aw;
+  const hots=d.parts.map((p,i)=>`<button class="hot ${i===curPart?'sel':''}" style="left:${p.x}%;top:${p.y}%;--accent-a:${d.glow}" onclick="selPart(${i})">${i+1}</button>`).join('');
+  main.innerHTML=`
+   <section class="screen active" style="--accent:${d.accent};--glow:${d.glow}">
+    <div class="tabs">
+      <div class="tab ${curTab==='diag'?'on':''}" onclick="setTab('diag')">Diagrama</div>
+      <div class="tab ${curTab==='proc'?'on':''}" onclick="setTab('proc')">Procedimiento</div>
+      <div class="tab ${curTab==='check'?'on':''}" onclick="setTab('check')">Checklist</div>
+    </div>
+
+    <div class="pane ${curTab==='diag'?'on':''}" id="paneDiag">
+      <div class="stage">
+        <div class="grid"></div>
+        <div class="label">Toca cada punto ${svg('search',13)}</div>
+        <div class="frame ${d.lapBase?'lap-base':''}" style="width:${fw}%;height:${fh}%">${svg(d.icon,40)}</div>
+        ${hots}
+      </div>
+      <div id="partCard">${partCardHTML()}</div>
+    </div>
+
+    <div class="pane ${curTab==='proc'?'on':''}" id="paneProc">
+      ${d.steps.map((s,i)=>`
+        <div class="step ${i===0?'open':''}" id="step${i}">
+          <div class="step-h" onclick="toggleStep(${i})">
+            <div class="step-n">${i+1}</div><b>${s[0]}</b>
+            <span class="tg">${svg('down',18)}</span>
+          </div>
+          <div class="step-b"><p>${s[1]}</p></div>
+        </div>`).join('')}
+    </div>
+
+    <div class="pane ${curTab==='check'?'on':''}" id="paneCheck">
+      <div class="progwrap">
+        <div class="ring" id="ring"><i id="ringTxt">0%</i></div>
+        <div class="pt"><b id="ptCount">0 de ${d.checks.length}</b><small>tareas completadas</small></div>
+        <button class="reset" onclick="resetChecks()">Reiniciar</button>
+      </div>
+      ${d.checks.map((c,i)=>`
+        <div class="check ${isCk(i)?'done':''}" onclick="toggleCheck(${i})">
+          <div class="box">${svg('check',16)}</div><span>${c}</span>
+        </div>`).join('')}
+    </div>
+   </section>`;
+  updateProgress();
+}
+function partCardHTML(){
+  const d=DEV[curDev];
+  if(curPart<0) return `<div class="partcard empty"><span>↑ Toca un punto numerado para ver qué es y cómo cuidarlo</span></div>`;
+  const p=d.parts[curPart];
+  return `<div class="partcard"><div class="pc-no">Pieza ${curPart+1}</div><h4>${p.t}</h4><p>${p.d}</p></div>`;
+}
+function selPart(i){
+  curPart=(curPart===i)?-1:i;
+  document.querySelectorAll('#paneDiag .hot').forEach((h,idx)=>h.classList.toggle('sel',idx===curPart));
+  document.getElementById('partCard').innerHTML=partCardHTML();
+}
+function setTab(t){ curTab=t; renderDevice(); }
+function toggleStep(i){ document.getElementById('step'+i).classList.toggle('open'); }
+
+function ckKey(i){ return curDev+'_'+i; }
+function isCk(i){ return !!checked[ckKey(i)]; }
+function toggleCheck(i){
+  checked[ckKey(i)]=!checked[ckKey(i)]; saveChecks();
+  const el=document.querySelectorAll('#paneCheck .check')[i];
+  el.classList.toggle('done',isCk(i));
+  updateProgress();
+}
+function resetChecks(){
+  DEV[curDev].checks.forEach((_,i)=>{ delete checked[ckKey(i)]; });
+  saveChecks(); renderDevice();
+}
+function updateProgress(){
+  const d=DEV[curDev]; if(!d) return;
+  const total=d.checks.length;
+  let done=0; for(let i=0;i<total;i++) if(isCk(i)) done++;
+  const pct=Math.round(done/total*100);
+  const ring=document.getElementById('ring');
+  if(ring){ ring.style.setProperty('--p',pct); document.getElementById('ringTxt').textContent=pct+'%';
+    document.getElementById('ptCount').textContent=done+' de '+total; }
+}
+
+/* ============================ DIAGNÓSTICO ============================ */
+function renderDiag(){
+  const node=TREE[diagId];
+  hdr.classList.toggle('has-back', diagStack.length>0 || screen==='diag');
+  if(diagStack.length>0){ hSub.textContent='Asistente'; }
+  if(node && node.result){
+    main.innerHTML=`
+     <section class="screen active">
+       <div class="result">
+         <span class="rkick">${svg('diag',13)} ${node.kick}</span>
+         <h3>${node.title}</h3>
+         <div>${node.steps.map((s,i)=>`<div class="rstep"><div class="rn">${i+1}</div><p>${s}</p></div>`).join('')}</div>
+         ${node.safe?`<div class="safe-note">${svg('alert',20)}<p><b>Seguridad:</b> ${node.safe}</p></div>`:''}
+         <div class="resolved">
+           <div class="rq">¿Se resolvió el problema?</div>
+           <div class="rrow">
+             <button class="rbtn yes" onclick="openPop()">Sí, gracias 👍</button>
+             <button class="rbtn no" onclick="diagGo('correct')">Aún no</button>
+           </div>
+           <button class="restart" onclick="diagReset()">↻ Empezar de nuevo</button>
+         </div>
+       </div>
+     </section>`;
+    return;
+  }
+  if(diagId==='correct'){
+    main.innerHTML=`
+     <section class="screen active">
+       <div class="result">
+         <span class="rkick" style="color:#F59E0B">${svg('wrench',13)} Siguiente nivel</span>
+         <h3>Toca mantenimiento correctivo</h3>
+         <div>
+           <div class="rstep"><div class="rn" style="background:#F59E0B">1</div><p>Si los pasos básicos no resolvieron, el problema es de hardware o requiere reemplazo de una pieza.</p></div>
+           <div class="rstep"><div class="rn" style="background:#F59E0B">2</div><p>Revisa el <b>diagrama del dispositivo</b> para ubicar la pieza sospechosa y entender qué interviene.</p></div>
+           <div class="rstep"><div class="rn" style="background:#F59E0B">3</div><p>Antes de abrir: repasa <b>Seguridad</b>. Apaga, desconecta y descarga estática.</p></div>
+           <div class="rstep"><div class="rn" style="background:#F59E0B">4</div><p>Documenta la falla y lo que ya probaste. Eso ahorra tiempo a quien repare.</p></div>
+         </div>
+         <div class="safe-note">${svg('alert',20)}<p><b>Ojo:</b> si no tienes experiencia abriendo el equipo o hay riesgo eléctrico (TVs, fuentes), llévalo con un técnico.</p></div>
+         <button class="restart" onclick="diagReset()">↻ Empezar de nuevo</button>
+       </div>
+     </section>`;
+    return;
+  }
+  // question node
+  main.innerHTML=`
+   <section class="screen active">
+     <div class="diag-intro">
+       <div class="q">${node.q}</div>
+       ${node.sub?`<div class="qs">${node.sub}</div>`:''}
+     </div>
+     ${node.opts.map(o=>`
+       <button class="opt" onclick="diagGo('${o.next}')">
+         <div class="oi">${svg(o.ic,21)}</div><b>${o.t}</b><span class="ochev">${svg('chev',18)}</span>
+       </button>`).join('')}
+   </section>`;
+}
+function diagGo(next){ diagStack.push(diagId); diagId=next; hdr.classList.add('has-back'); renderDiag(); main.scrollTop=0; }
+function diagReset(){ diagId='start'; diagStack=[]; renderDiag(); main.scrollTop=0; }
+
+/* ============================ SAFETY ============================ */
+function renderSafe(){
+  main.innerHTML=`
+   <section class="screen active stagger">
+     <div class="danger-banner" style="animation-delay:.03s">
+       <div class="db-ic">${svg('alert',24)}</div>
+       <div><b>Tu seguridad vale más que el equipo</b><small>Un descuido aquí cuesta un dispositivo… o un toque. Cero prisas.</small></div>
+     </div>
+     ${SAFE.map((s,i)=>`
+       <div class="safe-card" style="animation-delay:${.1+i*.07}s">
+         <div class="sc-ic" style="background:${s.c};${s.ic==='plug'?'color:#fff':''}">${svg(s.ic,23)}</div>
+         <div><h4>${s.t}</h4><p>${s.d}</p></div>
+       </div>`).join('')}
+   </section>`;
+}
+
+/* ============================ FRECUENCIA ============================ */
+function renderFreq(){
+  main.innerHTML=`
+   <section class="screen active stagger">
+     <div class="hero" style="padding:6px 2px 14px;animation-delay:.02s">
+       <h1 style="font-size:24px">Frecuencia recomendada</h1>
+       <p>Cada cuánto darle mantenimiento a cada equipo. Ajusta según el uso y el ambiente.</p>
+     </div>
+     ${FREQ.map((f,i)=>`
+       <div class="freq-card" style="--accent:${f.accent};animation-delay:${.08+i*.06}s">
+         <div class="fc-top"><div class="fc-ic">${svg(f.ic,20)}</div><h4>${f.name}</h4></div>
+         <div class="freq-rows">
+           <div class="fr"><small>Limpieza</small><b>${f.v[0]}</b></div>
+           <div class="fr"><small>Software</small><b>${f.v[1]}</b></div>
+           <div class="fr"><small>A fondo</small><b>${f.v[2]}</b></div>
+         </div>
+       </div>`).join('')}
+     <div class="freq-note" style="animation-delay:.36s">${svg('alert',20)}<p>Ambientes con mucho polvo, mascotas o humedad: <b>reduce los intervalos a la mitad</b>. La limpieza interna profunda, siempre con el equipo apagado y sin energía.</p></div>
+   </section>`;
+}
+
+/* ============================ POPUP ============================ */
+function openPop(){ document.getElementById('pop').classList.add('show'); }
+function closePop(){ document.getElementById('pop').classList.remove('show'); diagReset(); go('home'); }
+
+/* ============================ INIT ============================ */
+buildNav();
+go('home');
+</script>
+</body>
+</html>
